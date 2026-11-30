@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Plants in Saltwater Virtual Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F5F9F3; --surface:#FFFFFF; --bench:#E6EFE2; --ink:#16351F; --ink-soft:#526B58; --line:#CFE0C9;
+  --leaf:#2E7D32; --leaf-dark:#1E5A22; --chloro:#3E9B3F; --wall:#2F6B2A; --sap:rgba(196,230,170,.55);
+  --salt:#7A5AA6; --water:#3D8FC4; --fresh:#9FD3EE; --saltwater:#8FB3B0; --soil:#C9A97C; --soil-dark:#8E6E45;
+  --tape:#F2C230; --tape-ink:#4F3B00; --good:#21815A; --warn:#B5532A; --focus:#F2C230; --glow:rgba(255,236,170,.5);
+  color-scheme:light;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#0F1C13; --surface:#152A1C; --bench:#1A3222; --ink:#E3F2E5; --ink-soft:#9DBBA3; --line:#2C4A35;
+    --leaf:#6CC070; --leaf-dark:#9AD89C; --water:#6FB8E6; --fresh:#2D6A8A; --saltwater:#3F6866; --soil:#6E5536; --soil-dark:#A88A60;
+    --good:#4CC28A; --warn:#E58A5C; --salt:#B69BDB; --glow:rgba(255,236,170,.15);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0F1C13; --surface:#152A1C; --bench:#1A3222; --ink:#E3F2E5; --ink-soft:#9DBBA3; --line:#2C4A35;
+  --leaf:#6CC070; --leaf-dark:#9AD89C; --water:#6FB8E6; --fresh:#2D6A8A; --saltwater:#3F6866; --soil:#6E5536; --soil-dark:#A88A60;
+  --good:#4CC28A; --warn:#E58A5C; --salt:#B69BDB; --glow:rgba(255,236,170,.15);
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.55 Lexend,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+h1,h2,h3{line-height:1.2;margin:0}
+h1{font-size:1.35rem;font-weight:700}
+h2{font-size:1.6rem;font-weight:700;letter-spacing:-.01em}
+h3{font-size:1.1rem;font-weight:600}
+p{margin:.4em 0 .8em}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+svg,canvas,img{max-width:100%}
+
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.top-inner{max-width:1240px;margin:0 auto;padding:.7rem 1.2rem .2rem;display:flex;flex-wrap:wrap;align-items:center;gap:.4rem 1.4rem}
+.brand{display:flex;align-items:center;gap:.7rem;margin-right:auto}
+.brand p{margin:0;color:var(--ink-soft);font-size:.85rem}
+.tabs{display:flex;gap:.2rem;overflow-x:auto;width:100%}
+.tabs a{flex:none;text-decoration:none;color:var(--ink-soft);padding:.55rem .8rem .6rem;border-bottom:3px solid transparent;font-weight:500;font-size:.95rem;white-space:nowrap}
+.tabs a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--tape)}
+.tabs a:hover{color:var(--ink)}
+
+main{max-width:1240px;margin:0 auto;padding:1.4rem 1.2rem 4rem}
+[data-view]{display:none}
+[data-view].active{display:block}
+.lead{max-width:68ch;color:var(--ink-soft);font-size:1.05rem}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:1rem}
+.card h3{margin-bottom:.4rem}
+.sub{color:var(--ink-soft);font-size:.88rem;margin-top:0}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin-top:1rem}
+@media (max-width:880px){.grid2{grid-template-columns:1fr}}
+.stack{display:grid;gap:1rem;margin-top:1rem}
+
+.lab{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,1fr);gap:1rem;align-items:start;margin-top:1rem}
+@media (max-width:920px){.lab{grid-template-columns:1fr}}
+.bench{background:var(--bench);border-radius:14px;padding:.8rem;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:24px 24px;background-position:-1px -1px}
+.scope{position:relative;max-width:560px;margin:0 auto}
+.scope canvas{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:50%;cursor:crosshair;box-shadow:0 0 0 10px #1b1f1c,0 0 0 12px #3a423c}
+.scope-bar{display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center;justify-content:space-between;margin-top:1.2rem}
+.slide-svg{display:block;width:100%;height:auto;margin-top:.8rem;background:var(--surface);border-radius:10px;border:1px solid var(--line)}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:1rem}
+.group{margin:0 0 .9rem}
+.group > .lbl{display:block;font-size:.85rem;font-weight:600;margin-bottom:.3rem}
+.seg{display:flex;flex-wrap:wrap;gap:.3rem}
+.seg button{border:1.5px solid var(--line);background:var(--paper);border-radius:999px;padding:.32rem .8rem;font-size:.88rem;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.seg button:disabled{opacity:.45;cursor:not-allowed}
+.range-row{display:flex;align-items:center;gap:.6rem}
+.range-row input{flex:1;accent-color:var(--leaf)}
+.range-row output{min-width:4.5em;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.btn{border:1.5px solid var(--ink);background:var(--surface);border-radius:8px;padding:.5rem .75rem;font-weight:600;font-size:.9rem;cursor:pointer;text-align:center;text-decoration:none;color:var(--ink);display:inline-block}
+.btn:hover:not(:disabled){background:var(--bench)}
+.btn.primary{background:var(--ink);color:var(--paper)}
+.btn.primary:hover:not(:disabled){background:var(--leaf-dark);border-color:var(--leaf-dark)}
+.btn.tape{background:var(--tape);border-color:var(--tape);color:var(--tape-ink)}
+.btn.quiet{border-color:var(--line);font-weight:500}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.small{padding:.3rem .6rem;font-size:.82rem}
+.msg{background:var(--paper);border-left:4px solid var(--tape);padding:.55rem .75rem;border-radius:4px;font-size:.92rem;margin:.2rem 0 .9rem;min-height:2.6em}
+.toggle{display:flex;align-items:center;gap:.5rem;font-size:.9rem;margin:.3rem 0}
+.toggle input{width:1.1rem;height:1.1rem;accent-color:var(--leaf)}
+
+.proc{list-style:none;padding:0;margin:0;counter-reset:step;font-size:.9rem}
+.proc li{display:grid;grid-template-columns:1.6rem 1fr;gap:.55rem;padding:.4rem 0;border-bottom:1px solid var(--line);color:var(--ink-soft);counter-increment:step}
+.proc li:last-child{border-bottom:0}
+.proc li::before{content:counter(step);width:1.5rem;height:1.5rem;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-size:.75rem;font-weight:600}
+.proc li.done{color:var(--ink)}
+.proc li.done::before{content:"✓";background:var(--good);border-color:var(--good);color:#fff}
+.proc li.now{color:var(--ink);font-weight:500}
+.proc li.now::before{border-color:var(--tape);background:var(--tape);color:var(--tape-ink)}
+.proc .act{margin-top:.35rem}
+
+.measure{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center;margin:.4rem 0 .6rem;min-height:2rem}
+.chip{background:var(--bench);border-radius:999px;padding:.15rem .6rem;font-size:.85rem;font-variant-numeric:tabular-nums}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.86rem;font-variant-numeric:tabular-nums}
+th,td{padding:.4rem .5rem;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-weight:600;color:var(--ink-soft);font-size:.78rem}
+td.empty{color:var(--ink-soft);white-space:normal}
+textarea{width:100%;min-height:5em;border:1.5px solid var(--line);border-radius:8px;background:var(--surface);padding:.6rem .7rem;resize:vertical;line-height:1.5}
+textarea:focus{border-color:var(--leaf)}
+label.q{display:block;font-weight:600;margin:.2rem 0 .35rem}
+.frame{font-size:.86rem;color:var(--ink-soft);margin:.1rem 0 .45rem;padding-left:.7rem;border-left:3px solid var(--line)}
+.frame span{display:block}
+.frame span[lang="es"]{font-style:italic}
+
+.notebook{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+@media (max-width:700px){.notebook{grid-template-columns:1fr}}
+.entry{border:1px solid var(--line);border-radius:8px;padding:.7rem;background:var(--paper)}
+.entry h4{margin:0 0 .4rem;font:600 1.25rem Caveat,"Comic Sans MS",cursive;color:var(--ink)}
+.entry .photo{display:grid;place-items:center;aspect-ratio:1;max-width:170px;border-radius:50%;background:#1b1f1c;color:#9aa69c;font-size:.75rem;text-align:center;margin-bottom:.5rem;overflow:hidden}
+.entry .photo img{width:100%;height:100%;object-fit:cover}
+.entry-top{display:flex;gap:.8rem;align-items:flex-start}
+.entry-top .photo{flex:none;width:120px}
+.entry-top p{font-size:.85rem;color:var(--ink-soft);margin:0}
+
+.bars{display:grid;gap:.5rem;margin-top:.6rem}
+.bar{display:grid;grid-template-columns:7.5rem 1fr 3.6rem;align-items:center;gap:.6rem;font-size:.9rem}
+.bar .track{background:var(--bench);border-radius:4px;height:20px;overflow:hidden}
+.bar .fill{height:100%;background:var(--leaf);border-radius:4px;transition:width .4s}
+.bar .val{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+
+canvas.demo{width:100%;height:230px;display:block;background:var(--bench);border-radius:8px}
+.demo-row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:.6rem 0}
+.counts{display:flex;gap:1rem;flex-wrap:wrap;font-size:.88rem;color:var(--ink-soft)}
+.counts b{color:var(--ink);font-variant-numeric:tabular-nums}
+
+.coast svg{display:block;width:100%;height:auto}
+.inspector{display:flex;gap:1rem;align-items:center;background:var(--paper);border-radius:8px;padding:.7rem;margin-top:.7rem;min-height:110px}
+.inspector svg{flex:none;width:130px;height:90px}
+.sort{display:grid;gap:.6rem}
+.sort .item{border:1px solid var(--line);border-radius:8px;padding:.7rem;background:var(--paper)}
+.sort .item p{margin:.1rem 0 .5rem;font-weight:500}
+.sort .fb{font-size:.88rem;margin-top:.5rem;color:var(--ink-soft)}
+.sort .fb.yes{color:var(--good)}
+.evidence{font-size:.9rem;background:var(--paper);border-radius:8px;padding:.7rem .9rem;margin-bottom:1rem}
+.evidence ul{margin:.3rem 0 0;padding-left:1.1rem}
+.names{display:flex;flex-wrap:wrap;gap:.8rem;margin-bottom:1rem}
+.names label{display:flex;flex-direction:column;font-size:.85rem;font-weight:600}
+.names input{border:1.5px solid var(--line);border-radius:8px;padding:.45rem .6rem;background:var(--surface);min-width:14rem;font-weight:400}
+.copy-row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin-top:1rem}
+.status{font-size:.9rem;color:var(--good)}
+.next{margin-top:1.4rem;display:flex;justify-content:flex-end}
+.vocab td{white-space:normal}
+.vocab td:first-child{font-weight:600}
+
+/* svg classes */
+.s-slide{fill:rgba(220,240,245,.55);stroke:#8FB3C6;stroke-width:2}
+.s-third{stroke:#8FB3C6;stroke-dasharray:4 4}
+.s-drop{fill:var(--water);opacity:.35}
+.s-saltdrop{fill:var(--salt);opacity:.45}
+.s-leaf{fill:var(--leaf);opacity:.85}
+.s-cover{fill:rgba(255,255,255,.35);stroke:#7FA3B6;stroke-width:1.5}
+.s-towel{fill:#fff;stroke:#c9c9c9}
+.s-wet{fill:var(--water);opacity:.35}
+.s-label{font:500 13px Lexend,sans-serif;fill:var(--ink)}
+.s-small{font:400 11px Lexend,sans-serif;fill:var(--ink-soft)}
+.s-arrow{stroke:var(--salt);stroke-width:2;fill:none;marker-end:url(#ah)}
+.s-tape{fill:var(--tape)}
+.s-tape-text{font:600 16px Caveat,"Comic Sans MS",cursive;fill:var(--tape-ink)}
+.c-sky{fill:var(--paper)}
+.c-soil{fill:var(--soil)}
+.c-fresh{fill:var(--fresh);opacity:.75}
+.c-saltw{fill:var(--saltwater)}
+.c-ocean{fill:#3A87B8;opacity:.75}
+.c-line{stroke:var(--ink);stroke-width:2.5}
+.c-fuzzy{fill:none;stroke:var(--tape);stroke-width:3;stroke-dasharray:2 6;stroke-linecap:round}
+.c-clear{fill:none;stroke:var(--tape);stroke-width:3}
+.c-tag{fill:var(--surface);stroke:var(--line)}
+.c-tagtext{font:500 11px Lexend,sans-serif;fill:var(--ink)}
+.c-root{stroke:#7a5a2e;stroke-width:1.5;fill:none}
+.c-well{fill:#7d8b91;stroke:#4c585d}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <div class="brand">
+      <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="#1b1f1c"/><circle cx="20" cy="20" r="14" fill="#DDEFCF"/><rect x="9" y="12" width="12" height="7" rx="1.5" fill="none" stroke="#2F6B2A" stroke-width="1.5"/><rect x="21" y="12" width="11" height="7" rx="1.5" fill="none" stroke="#2F6B2A" stroke-width="1.5"/><rect x="13" y="19" width="13" height="7" rx="1.5" fill="none" stroke="#2F6B2A" stroke-width="1.5"/><rect x="15.5" y="21" width="6" height="3.5" rx="1.7" fill="#3E9B3F"/><rect x="11" y="13.5" width="8.5" height="4" rx="1" fill="#3E9B3F" opacity=".7"/></svg>
+      <div><h1>Plants in Saltwater</h1><p>Virtual microscope lab · Concept 1.3: Earth’s Interacting Systems</p></div>
+    </div>
+    <nav class="tabs" aria-label="Lab sections">
+      <a href="#start" data-link="start">Before you start</a>
+      <a href="#lab" data-link="lab">Microscope lab</a>
+      <a href="#systems" data-link="systems">Systems and boundaries</a>
+      <a href="#reflect" data-link="reflect">Reflect</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<!-- ================= START ================= -->
+<section data-view="start">
+  <h2>What happens to plants when salt water reaches their roots?</h2>
+  <p class="lead">As sea levels rise, salt water can seep into the soil near the coast. You will put leaf cells from a water plant called <i>Elodea</i> into salt water and watch what happens under a microscope.</p>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>How does dissolved stuff move in water?</h3>
+      <p class="sub">Drop food coloring into a beaker of still water. Watch where the color goes.</p>
+      <canvas class="demo" id="diff" role="img" aria-label="Food coloring particles spreading through water"></canvas>
+      <div class="demo-row">
+        <button class="btn primary small" id="diffDrop">Drop food coloring</button>
+        <button class="btn quiet small" id="diffReset">Empty the beaker</button>
+        <span class="counts">Particles near the drop: <b id="diffNear">0</b></span>
+      </div>
+      <label class="q" for="pre1">What happens to the food coloring where it is crowded (high concentration) compared to where there is little (low concentration)?</label>
+      <textarea id="pre1" data-save="pre1"></textarea>
+    </div>
+    <div class="card">
+      <h3>Predict</h3>
+      <p class="sub">A plant cell has two boundaries: a stiff <b>cell wall</b> on the outside and a thin <b>cell membrane</b> just inside it.</p>
+      <svg viewBox="0 0 360 170" role="img" aria-label="Diagram of a plant cell with cell wall, cell membrane, chloroplasts, and vacuole" style="width:100%;height:auto;background:var(--bench);border-radius:8px">
+        <rect x="70" y="30" width="220" height="100" rx="6" fill="#DDEFCF" stroke="#2F6B2A" stroke-width="5"/>
+        <rect x="78" y="38" width="204" height="84" rx="10" fill="rgba(160,210,120,.5)" stroke="#5b9a4c" stroke-width="1.5"/>
+        <g fill="#3E9B3F"><ellipse cx="95" cy="50" rx="7" ry="4.5"/><ellipse cx="125" cy="46" rx="7" ry="4.5"/><ellipse cx="165" cy="47" rx="7" ry="4.5"/><ellipse cx="210" cy="46" rx="7" ry="4.5"/><ellipse cx="255" cy="49" rx="7" ry="4.5"/><ellipse cx="270" cy="80" rx="4.5" ry="7"/><ellipse cx="250" cy="112" rx="7" ry="4.5"/><ellipse cx="200" cy="114" rx="7" ry="4.5"/><ellipse cx="150" cy="113" rx="7" ry="4.5"/><ellipse cx="105" cy="112" rx="7" ry="4.5"/><ellipse cx="88" cy="82" rx="4.5" ry="7"/></g>
+        <text class="s-small" x="180" y="84" text-anchor="middle">vacuole (water storage)</text>
+        <line x1="290" y1="38" x2="318" y2="20" stroke="currentColor" opacity=".5"/><text class="s-small" x="320" y="18">cell wall</text>
+        <line x1="282" y1="122" x2="318" y2="150" stroke="currentColor" opacity=".5"/><text class="s-small" x="300" y="163">cell membrane</text>
+        <line x1="95" y1="50" x2="40" y2="20" stroke="currentColor" opacity=".5"/><text class="s-small" x="4" y="16">chloroplast</text>
+      </svg>
+      <label class="q" for="pre2" style="margin-top:.8rem">Does the cell wall or the cell membrane stop substances from moving into or out of the cell? How could you test this?</label>
+      <textarea id="pre2" data-save="pre2"></textarea>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:1rem">
+    <h3>Words for this lab</h3>
+    <div class="tablewrap"><table class="vocab">
+      <thead><tr><th>Word</th><th>En español</th><th>What it means</th></tr></thead>
+      <tbody>
+        <tr><td>diffusion</td><td lang="es">difusión</td><td>Particles spread from where they are crowded to where there are fewer</td></tr>
+        <tr><td>osmosis</td><td lang="es">ósmosis</td><td>Water moving across a membrane toward the side with more dissolved salt</td></tr>
+        <tr><td>concentration</td><td lang="es">concentración</td><td>How much of something is dissolved in water</td></tr>
+        <tr><td>cell wall</td><td lang="es">pared celular</td><td>Stiff outer boundary of a plant cell</td></tr>
+        <tr><td>cell membrane</td><td lang="es">membrana celular</td><td>Thin boundary that controls what goes in and out</td></tr>
+        <tr><td>chloroplast</td><td lang="es">cloroplasto</td><td>Green part of a plant cell that makes food from sunlight</td></tr>
+        <tr><td>wet mount</td><td lang="es">montaje húmedo</td><td>A sample on a slide in a drop of liquid, under a cover slip</td></tr>
+        <tr><td>saltwater intrusion</td><td lang="es">intrusión de agua salada</td><td>Ocean water moving into the fresh groundwater under land</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+  <div class="next"><a class="btn primary" href="#lab">Go to the microscope lab</a></div>
+</section>
+
+<!-- ================= LAB ================= -->
+<section data-view="lab">
+  <h2>Microscope lab: Elodea in salt water</h2>
+  <p class="lead">Make a wet mount, look at the leaf cells in tap water, then pull 5% and 10% salt water under the cover slip and watch what changes.</p>
+  <div class="lab">
+    <div class="scope-col">
+      <div class="bench">
+        <div class="scope"><canvas id="scope" width="560" height="560" role="img" aria-label="Microscope view of Elodea leaf cells"></canvas></div>
+        <div class="scope-bar">
+          <div class="group" style="margin:0"><span class="lbl">Magnification</span><div class="seg" id="mag"></div></div>
+          <div class="group" style="margin:0;min-width:200px;flex:1"><span class="lbl" id="focusLbl">Focus knob</span><div class="range-row"><input type="range" id="focus" min="0" max="100" value="30" aria-labelledby="focusLbl"></div></div>
+        </div>
+        <div class="scope-bar" style="margin-top:.4rem">
+          <label class="toggle"><input type="checkbox" id="showWater"> Show water moving</label>
+          <button class="btn tape small" id="photo">Take a picture for my notebook</button>
+        </div>
+        <svg class="slide-svg" id="slide" viewBox="0 0 560 190" role="img" aria-label="Top view of the microscope slide"></svg>
+      </div>
+    </div>
+    <aside class="panel" aria-label="Lab procedure">
+      <div class="msg" id="msg" role="status" aria-live="polite"></div>
+      <ol class="proc" id="proc"></ol>
+      <div id="explore" hidden style="margin-top:1rem">
+        <h3>Free explore</h3>
+        <p class="sub">Swap in any salt solution to see more of the pattern. Measure cells at each one.</p>
+        <div class="seg" id="exploreSeg"></div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>Measure the cells</h3>
+      <p class="sub">At 100X, click 5 different cells. Each shows how much of the space inside the cell wall is still filled by the cell (green part). Then save the average.</p>
+      <div class="measure" id="measures"><span class="sub" style="margin:0">No cells measured yet.</span></div>
+      <button class="btn primary small" id="saveMeasure" disabled>Save average to data table</button>
+      <button class="btn quiet small" id="clearMeasure">Clear clicks</button>
+      <div class="tablewrap" style="margin-top:.8rem"><table><thead><tr><th>Solution</th><th>Cells</th><th>Average filled</th><th>Range</th></tr></thead><tbody id="dataTable"></tbody></table></div>
+      <button class="btn quiet small" id="clearData" style="margin-top:.6rem">Clear table</button>
+    </div>
+    <div class="card">
+      <h3>Saltier water, smaller cells?</h3>
+      <p class="sub">Average space filled inside the cell wall, from your saved measurements.</p>
+      <div class="bars" id="bars"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:1rem">
+    <h3>Lab notebook</h3>
+    <p class="sub">Draw what you see on paper too. Label cell structures and describe size, shape, color, and texture.</p>
+    <div class="notebook" id="notebook"></div>
+  </div>
+
+  <div class="card" style="margin-top:1rem">
+    <h3>Zoom in: what is crossing the membrane?</h3>
+    <p class="sub">A model of one small patch of cell membrane. Blue dots are water. Purple dots are dissolved salt and other substances. Choose the solution outside the cell.</p>
+    <canvas class="demo" id="osmo" role="img" aria-label="Model of water and salt particles at a cell membrane"></canvas>
+    <div class="demo-row"><span class="seg" id="osmoSeg"></span></div>
+    <div class="counts"><span>Water inside the cell: <b id="osIn">—</b></span><span>Crossed out (last 5 s): <b id="osOut">0</b></span><span>Crossed in (last 5 s): <b id="osBack">0</b></span><span>Salt that crossed: <b>0</b></span></div>
+  </div>
+  <div class="next"><a class="btn primary" href="#systems">Go to systems and boundaries</a></div>
+</section>
+
+<!-- ================= SYSTEMS ================= -->
+<section data-view="systems">
+  <h2>Systems and boundaries</h2>
+  <p class="lead">A plant cell is a system with a clear boundary you could see in the microscope. Earth’s systems are harder. Where does the ocean end and the ground begin underground?</p>
+
+  <div class="lab">
+    <div class="bench coast"><svg id="coast" viewBox="0 0 760 400" role="img" aria-label="Cross section of a coast showing fresh groundwater, a saltwater wedge, plants, and the ocean"></svg></div>
+    <aside class="panel">
+      <div class="group"><span class="lbl" id="slrLbl">Sea level rise</span><div class="range-row"><input type="range" id="slr" min="0" max="2" step="0.25" value="0" aria-labelledby="slrLbl"><output id="slrOut">0 m</output></div></div>
+      <div class="group"><span class="lbl">Pumping well for farms and towns</span><div class="seg" id="pump"></div></div>
+      <label class="toggle"><input type="checkbox" id="showBounds"> Show system boundaries</label>
+      <div class="inspector" id="inspector"><p class="sub" style="margin:0">Click a plant to look at one of its root cells.</p></div>
+    </aside>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>Clear boundary or not?</h3>
+      <p class="sub">Decide, then read why.</p>
+      <div class="sort" id="sort"></div>
+    </div>
+    <div class="card">
+      <label class="q" for="sys1">What happened to the plants as salt water moved under the land? Use what you saw in the microscope to explain it.</label>
+      <textarea id="sys1" data-save="sys1"></textarea>
+      <label class="q" for="sys2" style="margin-top:.8rem">Why is the boundary between fresh groundwater and salty groundwater harder to see than a cell wall?</label>
+      <textarea id="sys2" data-save="sys2"></textarea>
+    </div>
+  </div>
+  <div class="next"><a class="btn primary" href="#reflect">Go to Reflect</a></div>
+</section>
+
+<!-- ================= REFLECT ================= -->
+<section data-view="reflect">
+  <h2>Reflect</h2>
+  <p class="lead">Use your measurements and notebook as evidence. The sentence frames are there if you want them.</p>
+  <div class="names">
+    <label>Name<input id="stuName" data-save="stuName" autocomplete="name"></label>
+    <label>Period<input id="stuPeriod" data-save="stuPeriod"></label>
+  </div>
+  <div class="evidence" id="evidence"></div>
+  <div class="stack">
+    <div class="card">
+      <label class="q" for="r1">1. When the Elodea leaf was placed in salt water, in what direction did the water flow, into the cell or out of it? What evidence can you cite to support your answer?</label>
+      <p class="frame"><span>In salt water, water flowed ___ of the cell. My evidence is that the green part of the cell filled ___% of the cell in tap water, ___% in 5% salt water, and ___% in 10% salt water.</span><span lang="es">En agua salada, el agua fluyó ___ de la célula. Mi evidencia es que la parte verde de la célula ocupaba ___% en agua de la llave, ___% en agua con 5% de sal y ___% en agua con 10% de sal.</span></p>
+      <textarea id="r1" data-save="r1"></textarea>
+    </div>
+    <div class="card">
+      <label class="q" for="r2">2. How might exposing a plant’s roots to salt water affect the plant as a whole?</label>
+      <p class="frame"><span>If a plant’s roots touch salt water, water will flow ___ of the root cells, so the plant will ___.</span><span lang="es">Si las raíces de una planta tocan agua salada, el agua saldrá ___ de las células de la raíz, así que la planta va a ___.</span></p>
+      <textarea id="r2" data-save="r2"></textarea>
+    </div>
+    <div class="card">
+      <label class="q" for="r3">3. The cell is a system with a clear boundary. Describe the inputs and outputs of this system in your experiment.</label>
+      <p class="frame"><span>The boundary of the cell is the ___. An input to the cell system was ___. An output was ___.</span><span lang="es">El límite de la célula es ___. Una entrada al sistema de la célula fue ___. Una salida fue ___.</span></p>
+      <textarea id="r3" data-save="r3"></textarea>
+    </div>
+    <div class="card">
+      <label class="q" for="r4">4. Consider Earth’s systems and subsystems. Can clear boundaries be identified for Earth’s subsystems? Describe a subsystem with a clear boundary and one without a clear boundary. What are the inputs and outputs of these systems?</label>
+      <p class="frame"><span>A subsystem with a clear boundary is ___ because ___. A subsystem without a clear boundary is ___ because ___. Its inputs are ___ and its outputs are ___.</span><span lang="es">Un subsistema con un límite claro es ___ porque ___. Un subsistema sin un límite claro es ___ porque ___. Sus entradas son ___ y sus salidas son ___.</span></p>
+      <textarea id="r4" data-save="r4"></textarea>
+    </div>
+  </div>
+  <div class="copy-row">
+    <button class="btn primary" id="copyAll">Copy all my answers and data</button>
+    <button class="btn quiet" id="wipe">Start over on this device</button>
+    <span class="status" id="copyStatus" role="status" aria-live="polite"></span>
+  </div>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function $(id){ return document.getElementById(id); }
+var store = {
+  get: function(k,d){ try{ var v=localStorage.getItem('pisw:'+k); return v?JSON.parse(v):d; }catch(e){ return d; } },
+  set: function(k,v){ try{ localStorage.setItem('pisw:'+k, JSON.stringify(v)); }catch(e){} }
+};
+document.querySelectorAll('[data-save]').forEach(function(t){
+  var k=t.getAttribute('data-save'); t.value=store.get('txt:'+k,'');
+  t.addEventListener('input', function(){ store.set('txt:'+k, t.value); if (k.indexOf('obs_')===0) Lab.renderProc(); });
+});
+function txt(id){ var e=$(id); return e?e.value.trim():''; }
+function seg(container, opts, get, set){
+  container.innerHTML='';
+  opts.forEach(function(o){ var b=document.createElement('button'); b.type='button'; b.textContent=o[1]; b.dataset.v=o[0];
+    b.addEventListener('click', function(){ if(!b.disabled){ set(o[0]); api.refresh(); } }); container.appendChild(b); });
+  var api={ refresh:function(){ Array.prototype.forEach.call(container.children,function(b){ b.setAttribute('aria-pressed', String(b.dataset.v===String(get()))); }); },
+            disable:function(d){ Array.prototype.forEach.call(container.children,function(b){ b.disabled=d; }); } };
+  api.refresh(); return api;
+}
+function cssv(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+function mulberry(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+function rr(ctx,x,y,w,h,r){ r=Math.max(0,Math.min(r,w/2,h/2)); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+function solName(c){ return c===0?'Tap water':(c+'% salt water'); }
+
+/* how full a cell stays in salt water of concentration c (%) */
+function fEq(c){ return c<=0.8 ? 1 : 0.30+0.70*Math.exp(-(c-0.8)/4.5); }
+
+/* ---------- routing ---------- */
+var VIEWS=['start','lab','systems','reflect'], view='start';
+function route(){
+  var v=(location.hash||'').replace('#',''); if (VIEWS.indexOf(v)<0) v='start'; view=v;
+  document.querySelectorAll('[data-view]').forEach(function(s){ s.classList.toggle('active', s.getAttribute('data-view')===v); });
+  document.querySelectorAll('[data-link]').forEach(function(a){ if (a.getAttribute('data-link')===v) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
+  if (v==='start') Diff.size();
+  if (v==='lab') Osmo.size();
+  if (v==='systems') Coast.draw();
+  if (v==='reflect') renderEvidence();
+  window.scrollTo(0,0);
+}
+window.addEventListener('hashchange', route);
+
+/* ================= DIFFUSION DEMO ================= */
+var Diff = {
+  cv:$('diff'), p:[], W:400, H:230,
+  size: function(){ var r=this.cv.getBoundingClientRect(); if(!r.width) return; var d=window.devicePixelRatio||1; this.W=r.width; this.H=r.height; this.cv.width=r.width*d; this.cv.height=r.height*d; this.ctx=this.cv.getContext('2d'); this.ctx.setTransform(d,0,0,d,0,0); },
+  drop: function(){ var cx=this.W*0.3, cy=this.H*0.35; for (var i=0;i<260;i++){ var a=Math.random()*6.28, r=Math.random()*10; this.p.push({x:cx+Math.cos(a)*r, y:cy+Math.sin(a)*r}); } this.cx=cx; this.cy=cy; },
+  step: function(){
+    if (!this.ctx) return; var c=this.ctx, W=this.W, H=this.H, bx=20, by=14, bw=W-40, bh=H-24, s=reduceMotion?0.6:1.6;
+    c.clearRect(0,0,W,H);
+    c.fillStyle=cssv('--fresh'); c.globalAlpha=.35; c.fillRect(bx,by+10,bw,bh-10); c.globalAlpha=1;
+    c.strokeStyle=cssv('--ink-soft'); c.lineWidth=2.5; c.beginPath(); c.moveTo(bx,by); c.lineTo(bx,by+bh); c.lineTo(bx+bw,by+bh); c.lineTo(bx+bw,by); c.stroke();
+    c.fillStyle='#C2347A'; var near=0;
+    for (var i=0;i<this.p.length;i++){ var q=this.p[i]; q.x+=(Math.random()-.5)*s*2; q.y+=(Math.random()-.5)*s*2;
+      if (q.x<bx+3) q.x=bx+3; if (q.x>bx+bw-3) q.x=bx+bw-3; if (q.y<by+13) q.y=by+13; if (q.y>by+bh-3) q.y=by+bh-3;
+      if (Math.hypot(q.x-this.cx,q.y-this.cy)<30) near++;
+      c.beginPath(); c.arc(q.x,q.y,2.2,0,6.29); c.fill(); }
+    $('diffNear').textContent=near;
+    if (!this.p.length){ c.fillStyle=cssv('--ink-soft'); c.font='13px Lexend, sans-serif'; c.textAlign='center'; c.fillText('Still water. Drop in some food coloring.', W/2, H/2); }
+  }
+};
+$('diffDrop').addEventListener('click', function(){ Diff.drop(); });
+$('diffReset').addEventListener('click', function(){ Diff.p=[]; });
+window.addEventListener('resize', function(){ Diff.size(); Osmo.size(); });
+
+/* ================= MICROSCOPE ================= */
+var UM=1.6; // micrometers per world unit
+var Scope = {
+  cv:$('scope'), N:560, mag:40, focus:30, showWater:false, measuring:[], drops:[],
+  views:{40:{R:520, best:62}, 100:{R:205, best:48}},
+  init: function(){
+    this.ctx=this.cv.getContext('2d'); this.off=document.createElement('canvas'); this.off.width=this.off.height=this.N; this.octx=this.off.getContext('2d');
+    var rnd=mulberry(7), cells=[], W=26;
+    for (var r=-24; r<=24; r++){
+      var y=r*W, x=-640+rnd()*60;
+      while (x<640){ var L=52+rnd()*22; var cx=x+L/2;
+        if (y < this.edgeY(cx)-W*0.6){
+          var c={x:cx, y:y, w:L-1, h:W*(0.92+rnd()*0.08), k:0.85+rnd()*0.3, dx:(rnd()-.5), dy:(rnd()-.5)*0.6, f:1, chl:[]};
+          var n=12+Math.floor(rnd()*6); for (var i=0;i<n;i++) c.chl.push({t:(i+rnd()*0.6)/n, s:0.85+rnd()*0.3});
+          c.speed=(rnd()>.5?1:-1)*(0.015+rnd()*0.02);
+          cells.push(c);
+        }
+        x+=L; }
+    }
+    this.cells=cells;
+    var self=this;
+    this.cv.addEventListener('click', function(e){ self.click(e); });
+  },
+  edgeY: function(x){ return 330+22*Math.sin(x/95); },
+  blur: function(){ var best=this.views[this.mag].best; return Math.min(8, Math.abs(this.focus-best)/5); },
+  w2s: function(R){ return (this.N/2)/R; },
+  cellAt: function(wx,wy){ for (var i=0;i<this.cells.length;i++){ var c=this.cells[i]; if (Math.abs(wx-c.x)<c.w/2 && Math.abs(wy-c.y)<c.h/2) return c; } return null; },
+  click: function(e){
+    if (!Lab.onStage){ Lab.say('Put the slide on the microscope stage first.'); return; }
+    if (this.mag!==100){ Lab.say('Cells are too small to measure at 40X. Switch to 100X.'); return; }
+    if (this.blur()>1.2){ Lab.say('The view is blurry. Turn the focus knob until the cell walls look sharp.'); return; }
+    var r=this.cv.getBoundingClientRect(), px=(e.clientX-r.left)/r.width*this.N, py=(e.clientY-r.top)/r.height*this.N;
+    if (Math.hypot(px-this.N/2,py-this.N/2)>this.N/2-6) return;
+    var s=this.w2s(this.views[100].R), wx=(px-this.N/2)/s, wy=(py-this.N/2)/s, c=this.cellAt(wx,wy);
+    if (!c) return;
+    if (this.measuring.some(function(m){return m.c===c;})){ Lab.say('You already measured that cell. Pick a different one.'); return; }
+    if (this.measuring.length>=5){ Lab.say('You have 5 cells. Save the average, or clear your clicks.'); return; }
+    this.measuring.push({c:c, v:Math.round(c.f*100)}); Lab.renderMeasures();
+    Lab.say(this.measuring.length<5 ? 'Measured. Click '+(5-this.measuring.length)+' more cell'+(this.measuring.length===4?'':'s')+'.' : 'Five cells measured. Save the average to your data table.');
+  },
+  step: function(dt){
+    var tau=4, k=1-Math.exp(-dt/tau), self=this, now=performance.now();
+    this.cells.forEach(function(c){
+      var ext=Lab.cAt(c.x, now), target=1-(1-fEq(ext))*c.k; if (target>1) target=1;
+      var before=c.f; c.f+=(target-c.f)*k; c.df=(c.f-before)/Math.max(dt,1e-3);
+      var spd=c.speed*(0.25+0.75*Math.pow(c.f,3)); if (!reduceMotion) c.chl.forEach(function(p){ p.t=(p.t+spd*dt+1)%1; });
+      if (self.showWater && self.mag===100 && Lab.onStage && Math.abs(c.df)>0.004 && Math.random()<Math.min(0.6,Math.abs(c.df)*12)){
+        self.drops.push({c:c, a:Math.random()*6.283, t:0, out:c.df<0});
+      }
+    });
+    this.drops.forEach(function(d){ d.t+=dt/0.9; }); this.drops=this.drops.filter(function(d){ return d.t<1; });
+    if (this.drops.length>500) this.drops.splice(0,this.drops.length-500);
+  },
+  draw: function(){
+    var N=this.N, c=this.octx, R=this.views[this.mag].R, s=this.w2s(R), hi=this.mag===100;
+    c.setTransform(1,0,0,1,0,0); c.clearRect(0,0,N,N);
+    if (!Lab.onStage){
+      c.fillStyle='#F4F6EC'; c.fillRect(0,0,N,N); this.finish(); return;
+    }
+    c.fillStyle='#EEF4E4'; c.fillRect(0,0,N,N);
+    c.translate(N/2,N/2); c.scale(s,s);
+    // leaf edge region
+    c.fillStyle='#D3E8BF'; c.beginPath(); c.moveTo(-700,-700); c.lineTo(700,-700); for (var x=700;x>=-700;x-=20) c.lineTo(x,this.edgeY(x)); c.closePath(); c.fill();
+    if (!hi){ c.strokeStyle='#4E8A3E'; c.lineWidth=1.5/s; c.beginPath(); for (var x2=-700;x2<=700;x2+=60){ var ey=this.edgeY(x2); c.moveTo(x2,ey); c.lineTo(x2+18,ey+16); c.lineTo(x2+30,this.edgeY(x2+30)); } c.stroke(); }
+    var lim=R+60, wallW=hi?2.4/s*1.4:1.6/s;
+    var vis=this.cells.filter(function(q){ return Math.abs(q.x)<lim && Math.abs(q.y)<lim; });
+    // gaps (salt or water) between wall and protoplast
+    vis.forEach(function(q){ c.fillStyle='#E7F2D9'; c.fillRect(q.x-q.w/2,q.y-q.h/2,q.w,q.h); });
+    // protoplasts
+    vis.forEach(function(q){
+      var f=q.f, sx=Math.pow(f,0.72), sy=Math.pow(f,0.28), pw=(q.w-4)*sx, ph=(q.h-4)*sy;
+      var ox=(1-sx)*(q.w/2)*q.dx*0.7, oy=(1-sy)*(q.h/2)*q.dy;
+      var px=q.x+ox-pw/2, py=q.y+oy-ph/2, rad=Math.min(pw,ph)/2*Math.min(1,0.3+(1-f)*2);
+      c.fillStyle='rgba(150,205,110,.55)'; c.beginPath(); rr(c,px,py,pw,ph,rad); c.fill();
+      if (hi){ c.strokeStyle='rgba(70,130,55,.7)'; c.lineWidth=0.9/s; c.stroke(); }
+      // chloroplasts around the inside edge
+      var iw=Math.max(2,pw-7), ih=Math.max(2,ph-7), per=2*(iw+ih), cx0=px+(pw-iw)/2, cy0=py+(ph-ih)/2;
+      c.fillStyle=hi?'#2F8A36':'#3C9440';
+      q.chl.forEach(function(p, i){
+        if (!hi && i%2) return;
+        var d=p.t*per, X, Y;
+        if (d<iw){ X=cx0+d; Y=cy0; } else if (d<iw+ih){ X=cx0+iw; Y=cy0+(d-iw); } else if (d<2*iw+ih){ X=cx0+iw-(d-iw-ih); Y=cy0+ih; } else { X=cx0; Y=cy0+ih-(d-2*iw-ih); }
+        if (hi){ c.beginPath(); c.ellipse(X,Y,3.4*p.s,2.3*p.s,(d<iw||(d>=iw+ih&&d<2*iw+ih))?0:1.57,0,6.29); c.fill(); }
+        else c.fillRect(X-1.6,Y-1.6,3.2,3.2);
+      });
+    });
+    // walls
+    c.strokeStyle='#2F6B2A'; c.lineWidth=wallW;
+    c.beginPath(); vis.forEach(function(q){ c.rect(q.x-q.w/2,q.y-q.h/2,q.w,q.h); }); c.stroke();
+    // water movement
+    if (this.showWater && hi){
+      c.fillStyle='#2F7FD1';
+      this.drops.forEach(function(d){ var q=d.c, rx=q.w/2*Math.pow(q.f,0.72), ry=q.h/2*Math.pow(q.f,0.28), t=d.out?d.t:1-d.t;
+        var ex=Math.cos(d.a), ey=Math.sin(d.a), r1=0.45, r2=1.0, rr2=r1+(r2-r1)*t;
+        c.globalAlpha=0.85*(1-Math.abs(t-0.5)); c.beginPath(); c.arc(q.x+ex*Math.min(q.w/2,rx/r1*rr2*0.7+ (q.w/2-rx)*t), q.y+ey*Math.min(q.h/2, ry*rr2*1.1), 2/s*1.4, 0, 6.29); c.fill(); });
+      c.globalAlpha=1;
+    }
+    // measured highlights
+    var self=this;
+    this.measuring.forEach(function(m){ c.strokeStyle='#F2C230'; c.lineWidth=3.5/s; c.strokeRect(m.c.x-m.c.w/2,m.c.y-m.c.h/2,m.c.w,m.c.h);
+      if (self.mag===100){ c.save(); c.setTransform(1,0,0,1,0,0); var X=N/2+m.c.x*s, Y=N/2+m.c.y*s; c.fillStyle='#F2C230'; c.fillRect(X-21,Y-10,42,20); c.fillStyle='#4F3B00'; c.font='600 13px Lexend, sans-serif'; c.textAlign='center'; c.fillText(m.v+'%',X,Y+5); c.restore(); } });
+    this.finish();
+  },
+  finish: function(){
+    var N=this.N, c=this.ctx, b=this.blur();
+    c.save(); c.clearRect(0,0,N,N);
+    c.beginPath(); c.arc(N/2,N/2,N/2,0,6.29); c.clip();
+    try{ c.filter = b>0.3 ? 'blur('+b.toFixed(1)+'px)' : 'none'; }catch(e){}
+    c.drawImage(this.off,0,0); try{ c.filter='none'; }catch(e){}
+    var g=c.createRadialGradient(N/2,N/2,N*0.32,N/2,N/2,N/2); g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(0,0,0,.45)'); c.fillStyle=g; c.fillRect(0,0,N,N);
+    c.restore();
+    c.font='600 15px Lexend, sans-serif'; c.textAlign='center';
+    if (!Lab.onStage){ c.fillStyle='#6b7a6d'; c.fillText(Lab.step<3?'No slide on the stage':'Slide is on the lab bench', N/2, N/2); return; }
+    // labels + scale bar
+    var s=this.w2s(this.views[this.mag].R), um=this.mag===100?50:100, len=um/UM*s;
+    c.fillStyle='rgba(20,30,22,.72)'; c.fillRect(N/2-120,N-74,240,26); c.fillStyle='#fff'; c.fillText(this.mag+'X · '+solName(Lab.cSlide()), N/2, N-56);
+    c.fillStyle='rgba(255,255,255,.85)'; c.fillRect(N/2-Math.max(len,50)/2-8, 28, Math.max(len,50)+16, 34); c.fillStyle='#1b1f1c'; c.fillRect(N/2-len/2, 50, len, 5); c.font='500 12px Lexend, sans-serif'; c.fillText(um+' µm', N/2, 44);
+  }
+};
+
+/* ================= LAB PROCEDURE ================= */
+var STEPS=[
+  ['Put a drop of tap water in the middle of the right third of the slide.','water','Add a drop of tap water'],
+  ['Use forceps to take a small leaf from the tip of the Elodea plant. Lay it flat in the drop.','leaf','Place the leaf with forceps'],
+  ['Cover the water and leaf with a cover slip.','cover','Add the cover slip'],
+  ['Put the slide on the microscope stage.','stage','Place slide on the stage'],
+  ['Observe at 40X. Focus, take a picture, and record your observations under “tap water, 40X.”','obs','tap40'],
+  ['Switch to 100X. Observe and record under “tap water, 100X.” Measure 5 cells.','obs','tap100'],
+  ['Remove the slide from the microscope stage.','remove','Remove the slide'],
+  ['Place two drops of 5% salt solution at the left edge of the cover slip.','salt5','Add 2 drops of 5% salt water'],
+  ['Touch a torn paper towel to the right edge of the cover slip to pull the salt solution under it.','wick','Touch paper towel to the right edge'],
+  ['Return the slide to the microscope stage.','stage','Place slide on the stage'],
+  ['Observe at 100X. Record under “5% salt water, 100X.” Measure 5 cells.','obs','salt5'],
+  ['Remove the slide from the microscope stage.','remove','Remove the slide'],
+  ['Place two drops of 10% salt solution at the left edge of the cover slip.','salt10','Add 2 drops of 10% salt water'],
+  ['Touch a torn paper towel to the right edge to pull the 10% solution under.','wick','Touch paper towel to the right edge'],
+  ['Return the slide to the microscope stage.','stage','Place slide on the stage'],
+  ['Observe at 100X. Record under “10% salt water, 100X.” Measure 5 cells.','obs','salt10']
+];
+var ENTRIES=[['tap40','Tap water, 40X',0,40],['tap100','Tap water, 100X',0,100],['salt5','5% salt water, 100X',5,100],['salt10','10% salt water, 100X',10,100]];
+var Lab = {
+  step:0, onStage:false, slide:{water:false, leaf:false, cover:false, drops:null, towel:false}, base:0, wick:null, pending:null,
+  photos:{}, data:store.get('data',[]), viewed:{},
+  say: function(m){ $('msg').textContent=m; },
+  cSlide: function(){ return this.wick ? this.wick.to : this.base; },
+  cAt: function(x, now){
+    if (!this.wick) return this.base;
+    var p=(now-this.wick.t0)/3200, xf=-700+p*1400;
+    if (p>=1.05){ this.base=this.wick.to; this.wick=null; this.slide.towel=false; this.slide.drops=null; this.drawSlide(); return this.base; }
+    var u=Math.max(0,Math.min(1,(xf-x)/120+0.5));
+    return this.wick.from+(this.wick.to-this.wick.from)*u;
+  },
+  recorded: function(key){ return !!this.photos[key] || txt('obs_'+key).length>0; },
+  obsReady: function(key){
+    var e=ENTRIES.filter(function(x){return x[0]===key;})[0];
+    var needMeasure = key!=='tap40' ? this.data.some(function(d){ return d.c===e[2]; }) : true;
+    return this.onStage && this.viewed[key] && this.recorded(key) && needMeasure;
+  },
+  renderProc: function(){
+    var self=this;
+    // auto-advance observation steps
+    while (this.step<STEPS.length && STEPS[this.step][1]==='obs' && this.obsReady(STEPS[this.step][2])) this.step++;
+    $('proc').innerHTML = STEPS.map(function(s,i){
+      var cls = i<self.step?'done':(i===self.step?'now':''), act='';
+      if (i===self.step && s[1]!=='obs') act='<div class="act"><button class="btn primary small" data-act="'+s[1]+'">'+s[2]+'</button></div>';
+      if (i===self.step && s[1]==='obs'){
+        var key=s[2], e=ENTRIES.filter(function(x){return x[0]===key;})[0], need=[];
+        if (Scope.mag!==e[3]) need.push('switch to '+e[3]+'X'); else if (!self.viewed[key]) need.push('focus until the cells look sharp');
+        if (!self.recorded(key)) need.push('take a picture or write observations in the notebook');
+        if (key!=='tap40' && !self.data.some(function(d){return d.c===e[2];})) need.push('measure 5 cells and save the average');
+        act='<div class="act sub" style="margin:0">Still to do: '+need.join('; ')+'.</div>';
+      }
+      return '<li class="'+cls+'"><div>'+s[0]+act+'</div></li>';
+    }).join('');
+    $('proc').querySelectorAll('[data-act]').forEach(function(b){ b.addEventListener('click', function(){ self.act(b.dataset.act); }); });
+    var finished=this.step>=STEPS.length;
+    $('explore').hidden=!finished;
+    if (finished && !this.doneMsg){ this.doneMsg=true; this.say('Procedure complete. Use Free explore to try other solutions, including rinsing the leaf with tap water. Can the cells recover?'); }
+  },
+  act: function(a){
+    var sl=this.slide;
+    if (a==='water'){ sl.water=true; this.say('A drop of tap water is on the right third of the slide.'); }
+    else if (a==='leaf'){ sl.leaf=true; this.say('The leaf is lying flat in the drop.'); }
+    else if (a==='cover'){ sl.cover=true; this.say('Cover slip on. Lower it at an angle in real life so you don’t trap air bubbles.'); }
+    else if (a==='stage'){ this.onStage=true; this.say(this.step===3?'Slide is on the stage at 40X. Turn the focus knob until the cells look sharp.':'Slide is back on the stage. Switch to 100X and focus. Watch the cells closely.'); }
+    else if (a==='remove'){ this.onStage=false; Scope.measuring=[]; this.renderMeasures(); this.say('Slide removed and back on the lab bench.'); }
+    else if (a==='salt5'||a==='salt10'){ sl.drops=a==='salt5'?5:10; this.say('Two drops of '+sl.drops+'% salt solution sit at the left edge of the cover slip.'); }
+    else if (a==='wick'){ this.startWick(sl.drops); this.say('The paper towel soaks up water on the right, pulling the salt solution under the cover slip from the left.'); }
+    this.step++; this.drawSlide(); this.renderProc();
+  },
+  startWick: function(c){ this.wick={from:this.base, to:c, t0:performance.now()}; this.slide.towel=true; },
+  explore: function(c){
+    if (this.wick) return;
+    this.onStage=true; this.slide.drops=c; this.startWick(c); Scope.measuring=[]; this.renderMeasures();
+    this.say(c===0?'Rinsing with tap water. Watch whether the cells fill back up.':'Pulling '+c+'% salt water under the cover slip. Watch the cells.');
+    this.drawSlide();
+  },
+  renderMeasures: function(){
+    var m=Scope.measuring;
+    $('measures').innerHTML = m.length ? m.map(function(x,i){return '<span class="chip">Cell '+(i+1)+': '+x.v+'%</span>';}).join('') : '<span class="sub" style="margin:0">No cells measured yet.</span>';
+    $('saveMeasure').disabled=m.length<5;
+  },
+  saveMeasure: function(){
+    var m=Scope.measuring, vals=m.map(function(x){return x.v;}), avg=Math.round(vals.reduce(function(a,b){return a+b;},0)/vals.length);
+    if (this.wick){ this.say('Wait until the solution has finished moving under the cover slip.'); return; }
+    this.data=this.data.filter(function(d){ return d.c!==Lab.base; });
+    this.data.push({c:this.base, n:vals.length, avg:avg, min:Math.min.apply(null,vals), max:Math.max.apply(null,vals)});
+    this.data.sort(function(a,b){return a.c-b.c;}); store.set('data',this.data);
+    Scope.measuring=[]; this.renderMeasures(); this.renderData(); this.renderProc();
+    this.say('Saved: '+solName(this.base)+', average '+avg+'% filled.');
+  },
+  renderData: function(){
+    $('dataTable').innerHTML = this.data.length ? this.data.map(function(d){ return '<tr><td>'+solName(d.c)+'</td><td>'+d.n+'</td><td>'+d.avg+'%</td><td>'+d.min+'–'+d.max+'%</td></tr>'; }).join('') : '<tr><td class="empty" colspan="4">No measurements yet.</td></tr>';
+    $('bars').innerHTML = this.data.length ? this.data.map(function(d){ return '<div class="bar"><span>'+solName(d.c)+'</span><div class="track"><div class="fill" style="width:'+d.avg+'%"></div></div><span class="val">'+d.avg+'%</span></div>'; }).join('') : '<p class="sub">Measure cells in tap water, 5%, and 10% salt water to build this graph.</p>';
+  },
+  renderNotebook: function(){
+    var self=this;
+    $('notebook').innerHTML = ENTRIES.map(function(e){
+      var ph=self.photos[e[0]];
+      return '<div class="entry"><h4>'+e[1]+'</h4><div class="entry-top"><div class="photo">'+(ph?'<img alt="Microscope picture, '+e[1]+'" src="'+ph+'">':'No picture yet')+'</div><p>Label the cell wall, cell membrane, and chloroplasts in your drawing.</p></div><label class="q sub" for="obs_'+e[0]+'" style="margin-top:.5rem">Observations</label><textarea id="obs_'+e[0]+'" data-save="obs_'+e[0]+'"></textarea></div>';
+    }).join('');
+    ENTRIES.forEach(function(e){ var t=$('obs_'+e[0]); t.value=store.get('txt:obs_'+e[0],''); t.addEventListener('input', function(){ store.set('txt:obs_'+e[0], t.value); self.renderProc(); }); });
+  },
+  photo: function(){
+    if (!this.onStage){ this.say('Put the slide on the stage before taking a picture.'); return; }
+    var c=this.cSlide(), key=null;
+    ENTRIES.forEach(function(e){ if (e[2]===c && e[3]===Scope.mag && !Lab.wick) key=e[0]; });
+    if (!key){ this.say('This view isn’t one of the notebook entries. Notebook pictures are tap water at 40X and 100X, and 5% and 10% salt water at 100X.'); return; }
+    var t=document.createElement('canvas'); t.width=t.height=240; t.getContext('2d').drawImage(Scope.cv,0,0,240,240);
+    try{ this.photos[key]=t.toDataURL('image/jpeg',0.75); store.set('photos',this.photos); }catch(e){}
+    this.renderNotebook(); this.renderProc();
+    this.say('Picture saved in your notebook under “'+ENTRIES.filter(function(e){return e[0]===key;})[0][1]+'.”');
+  },
+  drawSlide: function(){
+    var sl=this.slide, h='<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#7A5AA6"/></marker></defs>';
+    h+='<rect class="s-slide" x="20" y="40" width="520" height="110" rx="4"/><line class="s-third" x1="193" x2="193" y1="40" y2="150"/><line class="s-third" x1="367" x2="367" y1="40" y2="150"/>';
+    h+='<text class="s-small" x="280" y="28" text-anchor="middle">'+(this.onStage?'Slide is on the microscope stage':'Slide is on the lab bench')+'</text>';
+    var cx=453, cy=95;
+    if (sl.water){ var tint=this.cSlide()>0||this.wick?'s-saltdrop':'s-drop'; h+='<ellipse class="'+(sl.cover?tint:'s-drop')+'" cx="'+cx+'" cy="'+cy+'" rx="'+(sl.cover?48:24)+'" ry="'+(sl.cover?48:20)+'" style="opacity:'+(sl.cover?.25:.4)+'"/>'; }
+    if (sl.leaf) h+='<path class="s-leaf" d="M'+(cx-26)+' '+cy+' Q'+cx+' '+(cy-14)+' '+(cx+26)+' '+cy+' Q'+cx+' '+(cy+14)+' '+(cx-26)+' '+cy+' Z"/><line x1="'+(cx-24)+'" y1="'+cy+'" x2="'+(cx+24)+'" y2="'+cy+'" stroke="#1E5A22" stroke-width="1"/>';
+    if (sl.cover) h+='<rect class="s-cover" x="'+(cx-50)+'" y="'+(cy-50)+'" width="100" height="100" rx="2"/>';
+    if (sl.drops!=null && sl.cover){ var cls=sl.drops===0?'s-drop':'s-saltdrop'; h+='<circle class="'+cls+'" cx="'+(cx-58)+'" cy="'+(cy-12)+'" r="9" style="opacity:.6"/><circle class="'+cls+'" cx="'+(cx-58)+'" cy="'+(cy+12)+'" r="9" style="opacity:.6"/>';
+      h+='<text class="s-small" x="'+(cx-72)+'" y="'+(cy+44)+'" text-anchor="end">'+(sl.drops===0?'tap water':sl.drops+'% salt')+'</text>'; }
+    if (sl.towel){ h+='<path class="s-towel" d="M'+(cx+48)+' '+(cy-30)+' L'+(cx+80)+' '+(cy-34)+' L'+(cx+84)+' '+(cy+34)+' L'+(cx+48)+' '+(cy+30)+' l3 -6 l-4 -6 l4 -6 l-3 -6 l4 -6 l-4 -6 l3 -6 l-4 -6 l4 -6 Z"/><rect class="s-wet" x="'+(cx+49)+'" y="'+(cy-28)+'" width="18" height="56"/>';
+      h+='<path class="s-arrow" d="M'+(cx-40)+' '+(cy-30)+' H'+(cx+38)+'"/><path class="s-arrow" d="M'+(cx-40)+' '+(cy+30)+' H'+(cx+38)+'"/><text class="s-small" x="'+(cx+90)+'" y="'+(cy+4)+'">paper towel</text>'; }
+    if (sl.cover) h+='<text class="s-small" x="'+cx+'" y="'+(cy+66)+'" text-anchor="middle">cover slip</text>';
+    if (!sl.water) h+='<text class="s-small" x="'+cx+'" y="'+(cy+4)+'" text-anchor="middle">right third</text>';
+    $('slide').innerHTML=h;
+  }
+};
+Scope.init();
+var magSeg=seg($('mag'), [[40,'40X'],[100,'100X']], function(){return Scope.mag;}, function(v){ Scope.mag=+v; Scope.focus=Math.max(0,Math.min(100,Scope.focus+(v==100?-8:8))); $('focus').value=Scope.focus; Scope.measuring=[]; Lab.renderMeasures(); Lab.renderProc(); });
+$('focus').addEventListener('input', function(){ Scope.focus=+this.value; });
+$('showWater').addEventListener('change', function(){ Scope.showWater=this.checked; if (this.checked && Scope.mag!==100) Lab.say('Water movement shows at 100X while the cells are changing.'); });
+$('photo').addEventListener('click', function(){ Lab.photo(); });
+$('saveMeasure').addEventListener('click', function(){ Lab.saveMeasure(); });
+$('clearMeasure').addEventListener('click', function(){ Scope.measuring=[]; Lab.renderMeasures(); });
+$('clearData').addEventListener('click', function(){ Lab.data=[]; store.set('data',[]); Lab.renderData(); });
+var exploreSeg=seg($('exploreSeg'), [[0,'Rinse with tap water'],[2.5,'2.5%'],[5,'5%'],[7.5,'7.5%'],[10,'10%']], function(){return Lab.exploreSel;}, function(v){ Lab.exploreSel=+v; Lab.explore(+v); });
+Lab.photos=store.get('photos',{});
+
+/* ================= OSMOSIS MODEL ================= */
+var Osmo = {
+  cv:$('osmo'), out:5, W:400, H:230, log:[],
+  size: function(){ var r=this.cv.getBoundingClientRect(); if(!r.width) return; var d=window.devicePixelRatio||1; this.W=r.width; this.H=r.height; this.cv.width=r.width*d; this.cv.height=r.height*d; this.ctx=this.cv.getContext('2d'); this.ctx.setTransform(d,0,0,d,0,0); if(!this.w) this.reset(); },
+  reset: function(){
+    this.w=[]; this.s=[]; var W=this.W, H=this.H, mid=W/2;
+    for (var i=0;i<70;i++) this.w.push({x:Math.random()*(mid-14)+4, y:Math.random()*(H-8)+4, side:0});
+    for (var j=0;j<70;j++) this.w.push({x:mid+10+Math.random()*(mid-14), y:Math.random()*(H-8)+4, side:1});
+    for (var k=0;k<6;k++) this.s.push({x:Math.random()*(mid-14)+4, y:Math.random()*(H-8)+4, side:0});
+    var n=Math.round(this.out*3.2); for (var m=0;m<n;m++) this.s.push({x:mid+10+Math.random()*(mid-14), y:Math.random()*(H-8)+4, side:1});
+    this.log=[];
+  },
+  step: function(dt){
+    if (!this.ctx) return;
+    var W=this.W, H=this.H, mid=W/2, c=this.ctx, self=this, now=performance.now(), v=reduceMotion?40:90;
+    var wIn=this.w.filter(function(p){return p.side===0;}).length, wOut=this.w.length-wIn;
+    var sIn=this.s.filter(function(p){return p.side===0;}).length, sOut=this.s.length-sIn;
+    var cIn=sIn/Math.max(1,wIn), cOut=sOut/Math.max(1,wOut);
+    var pOut=Math.min(1, 0.5*(cOut+0.02)/(cIn+cOut+0.04)*2), pIn=Math.min(1, 0.5*(cIn+0.02)/(cIn+cOut+0.04)*2);
+    function move(p, canCross){
+      p.vx=(p.vx||0)+(Math.random()-.5)*v*dt*6; p.vy=(p.vy||0)+(Math.random()-.5)*v*dt*6;
+      var m=Math.hypot(p.vx,p.vy); if (m>v){ p.vx*=v/m; p.vy*=v/m; }
+      var nx=p.x+p.vx*dt, ny=p.y+p.vy*dt;
+      if (ny<4||ny>H-4){ p.vy*=-1; ny=p.y; }
+      if (nx<4||nx>W-4){ p.vx*=-1; nx=p.x; }
+      var crossing=(p.side===0 && nx>mid-3) || (p.side===1 && nx<mid+3);
+      if (crossing){
+        var ok=canCross && Math.random()<(p.side===0?pOut:pIn);
+        if (ok){ var from=p.side; p.side=1-p.side; nx = p.side===1?mid+5:mid-5; self.log.push({t:now, out:from===0}); }
+        else { p.vx*=-1; nx=p.x; }
+      }
+      p.x=nx; p.y=ny;
+    }
+    this.w.forEach(function(p){ move(p,true); }); this.s.forEach(function(p){ move(p,false); });
+    this.log=this.log.filter(function(l){ return now-l.t<5000; });
+    c.clearRect(0,0,W,H);
+    c.fillStyle='rgba(150,205,110,.28)'; c.fillRect(0,0,mid,H);
+    c.fillStyle=this.out>0?'rgba(122,90,166,.10)':'rgba(61,143,196,.10)'; c.fillRect(mid,0,mid,H);
+    c.strokeStyle=cssv('--wall')||'#2F6B2A'; c.lineWidth=3; c.setLineDash([10,6]); c.beginPath(); c.moveTo(mid,0); c.lineTo(mid,H); c.stroke(); c.setLineDash([]);
+    c.fillStyle='#2F7FD1'; this.w.forEach(function(p){ c.beginPath(); c.arc(p.x,p.y,3,0,6.29); c.fill(); });
+    c.fillStyle='#7A5AA6'; this.s.forEach(function(p){ c.beginPath(); c.arc(p.x,p.y,5,0,6.29); c.fill(); });
+    c.font='600 12px Lexend, sans-serif'; c.fillStyle=cssv('--ink'); c.textAlign='left'; c.fillText('Inside the cell', 8, 16); c.textAlign='right'; c.fillText('Outside: '+solName(this.out).toLowerCase(), W-8, 16); c.textAlign='center'; c.fillText('membrane', mid, H-6);
+    $('osIn').textContent=wIn+' of '+this.w.length; $('osOut').textContent=this.log.filter(function(l){return l.out;}).length; $('osBack').textContent=this.log.filter(function(l){return !l.out;}).length;
+  }
+};
+var osmoSeg=seg($('osmoSeg'), [[0,'Tap water outside'],[5,'5% salt outside'],[10,'10% salt outside']], function(){return Osmo.out;}, function(v){ Osmo.out=+v; Osmo.reset(); });
+
+/* ================= COAST / SYSTEMS ================= */
+var Coast = {
+  slr:0, pump:false, sel:null, bounds:false,
+  plants:[{x:110},{x:215},{x:320},{x:425},{x:520}],
+  toe: function(){ return 470 - this.slr*85 - (this.pump?150:0); },
+  draw: function(){
+    var land=150, sea=178 - this.slr*10, coastX=600, bottom=400, toe=this.toe(), self=this, h='';
+    function interfaceY(x){ if (x>=coastX) return sea+2; if (x<=toe) return bottom+20; return sea+2 + (bottom-sea)*Math.pow((coastX-x)/(coastX-toe),1.6); }
+    function waterTable(x){ var wt=land+28+ (x/coastX)*(sea-land-28); if (self.pump){ var d=Math.abs(x-268); if (d<110) wt+=40*(1-d/110)*(1-d/110); } return Math.min(wt, sea+1+ (x>coastX?0:0)); }
+    h+='<defs><pattern id="grains" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="2.6" fill="#B08E5E" opacity=".55"/><circle cx="9" cy="8" r="2.2" fill="#B08E5E" opacity=".45"/></pattern>'+
+      '<linearGradient id="mix" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9FD3EE" stop-opacity="0"/><stop offset="1" stop-color="#8FB3B0" stop-opacity=".9"/></linearGradient></defs>';
+    h+='<rect class="c-sky" x="0" y="0" width="760" height="400"/>';
+    // ground body
+    h+='<path class="c-soil" d="M0 '+land+' L560 '+land+' Q600 '+(land+12)+' 640 '+(sea+40)+' L760 '+(sea+120)+' L760 400 L0 400 Z"/>';
+    // fresh groundwater below water table
+    var fresh='M0 '+waterTable(0); for (var x=0;x<=coastX;x+=10) fresh+=' L'+x+' '+waterTable(x); fresh+=' L'+coastX+' 400 L0 400 Z';
+    h+='<path class="c-fresh" d="'+fresh+'"/>';
+    // salt wedge
+    var salt='M'+coastX+' '+(sea+2); for (var x2=coastX;x2>=Math.max(0,toe);x2-=8) salt+=' L'+x2+' '+interfaceY(x2); salt+=' L'+Math.max(0,toe)+' 400 L760 400 L760 '+(sea+2)+' Z';
+    h+='<path class="c-saltw" d="'+salt+'"/>';
+    // mixing zone (fuzzy)
+    var mixTop='', mixBot=''; for (var x3=coastX;x3>=Math.max(0,toe);x3-=8){ var iy=interfaceY(x3); mixTop+=(mixTop?' L':'M')+x3+' '+(iy-14); mixBot=' L'+x3+' '+(iy+10)+mixBot; }
+    h+='<path d="'+mixTop+mixBot+' Z" fill="url(#mix)" opacity=".85"/>';
+    h+='<rect x="0" y="'+land+'" width="760" height="'+(400-land)+'" fill="url(#grains)"/>';
+    // ocean
+    h+='<path class="c-ocean" d="M600 '+sea+' L760 '+sea+' L760 400 L'+(760)+' 400 L760 '+(sea+120)+' L640 '+(sea+40)+' Q620 '+(sea+12)+' 600 '+sea+' Z"/>';
+    h+='<line stroke="#1F6E99" stroke-width="2" x1="600" x2="760" y1="'+sea+'" y2="'+sea+'"/>';
+    // land surface line
+    h+='<path d="M0 '+land+' L560 '+land+' Q600 '+(land+12)+' 640 '+(sea+40)+'" fill="none" stroke="#6E5536" stroke-width="2"/>';
+    // well
+    if (this.pump){ h+='<rect class="c-well" x="262" y="'+(land-26)+'" width="12" height="26"/><rect class="c-well" x="265" y="'+land+'" width="6" height="150"/><path d="M268 '+(land-26)+' q12 -12 22 0" stroke="#4c585d" stroke-width="3" fill="none"/><text class="s-small" x="268" y="'+(land-110)+'" text-anchor="middle">pumping well</text><line x1="268" x2="268" y1="'+(land-104)+'" y2="'+(land-30)+'" stroke="currentColor" opacity=".4"/>'; }
+    // plants
+    this.plants.forEach(function(p,i){
+      var rootBottom=land+70, iy=interfaceY(p.x), s=Math.max(0, Math.min(1, (rootBottom-(iy-25))/40));
+      p.s=s; var green=[46,125,50], brown=[150,110,50], col='rgb('+green.map(function(g,j){return Math.round(g+(brown[j]-g)*s);}).join(',')+')';
+      var droop=s*35, X=p.x, Y=land;
+      h+='<g data-plant="'+i+'" style="cursor:pointer" tabindex="0" role="button" aria-label="Plant '+(i+1)+', '+(s>0.6?'wilting':s>0.15?'stressed':'healthy')+'. Inspect root cell">';
+      h+='<rect x="'+(X-26)+'" y="'+(Y-66)+'" width="52" height="'+(66+66)+'" fill="transparent"/>';
+      h+='<path class="c-root" d="M'+X+' '+Y+' l-8 22 l-6 18 M'+X+' '+Y+' l2 30 l-2 30 M'+X+' '+Y+' l10 20 l8 18"/>';
+      h+='<path d="M'+X+' '+Y+' Q'+(X+2)+' '+(Y-30)+' '+(X+droop*0.5)+' '+(Y-52+droop*0.4)+'" stroke="'+col+'" stroke-width="3" fill="none"/>';
+      [[-1,22],[1,30],[-1,40],[1,46]].forEach(function(l){ var ly=Y-l[1]+droop*0.25*(l[1]/46), lx=X+droop*0.25*(l[1]/46);
+        h+='<path d="M'+lx+' '+ly+' q'+(l[0]*14)+' '+(-10+droop*0.5)+' '+(l[0]*24)+' '+(droop*0.35)+' q'+(l[0]*-12)+' 2 '+(l[0]*-24)+' '+(-droop*0.35)+'" fill="'+col+'"/>'; });
+      if (self.sel===i) h+='<circle cx="'+X+'" cy="'+(Y+40)+'" r="26" fill="none" stroke="#F2C230" stroke-width="3"/>';
+      h+='</g>';
+    });
+    // labels
+    h+='<text class="s-label" x="24" y="'+(land+44)+'">Fresh groundwater</text><text class="s-small" x="24" y="'+(land+60)+'">water in the spaces between sand and rock</text>';
+    h+='<text class="s-label" x="660" y="'+(sea-10)+'">Ocean</text>';
+    h+='<text class="s-label" x="'+Math.max(430,toe+60)+'" y="375" fill="#fff" style="fill:#16351F">Salty groundwater</text>';
+    if (this.bounds){
+      var tag=function(x,y,t,w){ return '<rect class="c-tag" x="'+x+'" y="'+(y-13)+'" width="'+w+'" height="20" rx="4"/><text class="c-tagtext" x="'+(x+6)+'" y="'+(y+1)+'">'+t+'</text>'; };
+      h+='<path class="c-clear" d="M0 '+land+' L560 '+land+'"/>'+tag(20,land-118,'Clear: land surface and air',168);
+      h+='<path class="c-clear" d="M610 '+sea+' L760 '+sea+'"/>'+tag(600,sea-38,'Clear: sea surface',112);
+      var ib=''; for (var x4=coastX;x4>=Math.max(0,toe);x4-=8) ib+=(ib?' L':'M')+x4+' '+interfaceY(x4); h+='<path class="c-fuzzy" d="'+ib+'"/>'+tag(Math.max(250,toe+20),Math.min(330,interfaceY(Math.max(250,toe+60))+30),'Not clear: fresh and salty water mix',214);
+      h+='<path class="c-fuzzy" d="M0 '+(waterTable(0))+' L'+coastX+' '+waterTable(coastX)+'"/>'+tag(20,land+96,'Not clear: water fills the ground',196);
+    }
+    $('coast').innerHTML=h;
+    $('coast').querySelectorAll('[data-plant]').forEach(function(g){ var i=+g.dataset.plant; g.addEventListener('click',function(){ self.inspect(i); }); g.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); self.inspect(i); } }); });
+    if (this.sel!=null) this.inspect(this.sel, true);
+  },
+  inspect: function(i, quiet){
+    this.sel=i; var p=this.plants[i], s=p.s||0, f=1-(1-fEq(s*10))*1, w=110, hh=60, sx=Math.pow(f,0.72), sy=Math.pow(f,0.28), pw=(w-8)*sx, ph=(hh-8)*sy;
+    var word=s>0.6?'salty':(s>0.15?'slightly salty':'fresh');
+    var svg='<svg viewBox="0 0 130 90" aria-hidden="true"><rect x="10" y="15" width="'+w+'" height="'+hh+'" rx="4" fill="#EEE6D6" stroke="#6E5A2E" stroke-width="4"/><rect x="'+(10+4+(w-8-pw)/2)+'" y="'+(15+4+(hh-8-ph)/2)+'" width="'+pw+'" height="'+ph+'" rx="'+Math.min(pw,ph)/2*Math.min(1,0.3+(1-f)*2)+'" fill="rgba(215,200,160,.9)" stroke="#a08a5a"/></svg>';
+    $('inspector').innerHTML=svg+'<div><b>Plant '+(i+1)+' root cell</b><p class="sub" style="margin:.2rem 0 0">Soil water at its roots: <b>'+word+'</b>. The cell fills about '+Math.round(f*100)+'% of the space inside its wall. Root cells have no chloroplasts because they grow in the dark.</p></div>';
+    if (!quiet) this.draw();
+  }
+};
+$('slr').addEventListener('input', function(){ Coast.slr=+this.value; $('slrOut').textContent=this.value+' m'; Coast.draw(); });
+var pumpSeg=seg($('pump'), [['off','Off'],['on','On']], function(){return Coast.pump?'on':'off';}, function(v){ Coast.pump=v==='on'; Coast.draw(); });
+$('showBounds').addEventListener('change', function(){ Coast.bounds=this.checked; Coast.draw(); });
+
+var SORT=[
+  ['An Elodea cell and the salt water around it', 'clear', 'The cell wall and membrane mark exactly where the cell ends. You could see that edge in the microscope.'],
+  ['The ocean’s surface and the air above it', 'clear', 'You can point to the water’s surface. Some water still crosses it by evaporating, so a clear boundary can still let things through.'],
+  ['Groundwater and the sand and rock it soaks through (hydrosphere and geosphere)', 'fuzzy', 'Groundwater fills tiny spaces between grains of sand and rock. The water is inside the ground, so there is no single line between them.'],
+  ['Fresh groundwater and salty groundwater near the coast', 'fuzzy', 'They blend in a mixing zone that slowly changes from fresh to salty. That zone moves inland as sea level rises.'],
+  ['River water and ocean water in an estuary', 'fuzzy', 'River water and ocean water mix into brackish water. The river adds fresh water to the ocean, and the tides push salt up the river.']
+];
+var sortAns=store.get('sort',{});
+function renderSort(){
+  $('sort').innerHTML=SORT.map(function(s,i){ var a=sortAns[i];
+    return '<div class="item"><p>'+s[0]+'</p><div class="seg"><button type="button" data-i="'+i+'" data-v="clear" aria-pressed="'+(a==='clear')+'">Clear boundary</button><button type="button" data-i="'+i+'" data-v="fuzzy" aria-pressed="'+(a==='fuzzy')+'">Not a clear boundary</button></div>'+
+      (a?'<p class="fb'+(a===s[1]?' yes':'')+'">'+(a===s[1]?'Most scientists agree. ':'Most scientists would say this is '+(s[1]==='clear'?'a clear boundary':'not a clear boundary')+'. ')+s[2]+'</p>':'')+'</div>'; }).join('');
+  $('sort').querySelectorAll('button').forEach(function(b){ b.addEventListener('click', function(){ sortAns[b.dataset.i]=b.dataset.v; store.set('sort',sortAns); renderSort(); }); });
+}
+
+/* ================= REFLECT ================= */
+function evidenceLines(){
+  var out=Lab.data.map(function(d){ return solName(d.c)+': cells filled an average of '+d.avg+'% of the space inside the cell wall ('+d.n+' cells, range '+d.min+'–'+d.max+'%).'; });
+  var sorted=Object.keys(sortAns).length; if (sorted) out.push('Boundary sort: '+sorted+' of '+SORT.length+' examples sorted.');
+  return out;
+}
+function renderEvidence(){ var l=evidenceLines(); $('evidence').innerHTML='<b>Your evidence so far</b>'+(l.length?'<ul>'+l.map(function(x){return '<li>'+x+'</li>';}).join('')+'</ul>':'<p style="margin:.3rem 0 0">Measure cells in the microscope lab and your results will appear here.</p>'); }
+$('copyAll').addEventListener('click', function(){
+  var Q=[['Before: food coloring','pre1'],['Prediction: cell wall or membrane?','pre2'],['Notebook: tap water, 40X','obs_tap40'],['Notebook: tap water, 100X','obs_tap100'],['Notebook: 5% salt water, 100X','obs_salt5'],['Notebook: 10% salt water, 100X','obs_salt10'],
+    ['Systems: what happened to the plants?','sys1'],['Systems: why is the groundwater boundary harder to see?','sys2'],
+    ['1. Direction of water flow and evidence','r1'],['2. Salt water and the whole plant','r2'],['3. Cell system inputs and outputs','r3'],['4. Earth subsystems with and without clear boundaries','r4']];
+  var s='Plants in Saltwater Virtual Lab\nName: '+txt('stuName')+'   Period: '+txt('stuPeriod')+'\n\nEVIDENCE\n'+(evidenceLines().join('\n')||'(no measurements yet)')+'\n';
+  Q.forEach(function(q){ s+='\n'+q[0]+'\n'+(txt(q[1])||'(blank)')+'\n'; });
+  function done(){ $('copyStatus').textContent='Copied. Paste it into your Lab Report doc.'; }
+  function fallback(){ var ta=document.createElement('textarea'); ta.value=s; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); done(); }catch(e){ $('copyStatus').textContent='Copy was blocked. Select your answers and copy them by hand.'; } document.body.removeChild(ta); }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(s).then(done, fallback); else fallback();
+});
+var armed=false;
+$('wipe').addEventListener('click', function(){
+  if (!armed){ armed=true; this.textContent='Press again to erase everything'; var b=this; setTimeout(function(){ armed=false; b.textContent='Start over on this device'; },4000); return; }
+  try{ Object.keys(localStorage).forEach(function(k){ if (k.indexOf('pisw:')===0) localStorage.removeItem(k); }); }catch(e){}
+  location.hash='#start'; location.reload();
+});
+
+/* ================= INIT + LOOP ================= */
+Lab.renderNotebook(); Lab.renderData(); Lab.renderMeasures(); Lab.drawSlide(); Lab.renderProc(); Lab.say('Start by making a wet mount. Follow the steps in order.');
+renderSort(); route();
+var last=performance.now();
+function frame(now){
+  var dt=Math.min(0.1,(now-last)/1000); last=now;
+  Scope.step(dt);
+  if (view==='start') Diff.step();
+  else if (view==='lab'){
+    Scope.draw(); Osmo.step(dt);
+    if (Lab.onStage){ var key=null; ENTRIES.forEach(function(e){ if (e[2]===Lab.cSlide() && e[3]===Scope.mag && !Lab.wick) key=e[0]; }); if (key && Scope.blur()<1.2 && !Lab.viewed[key]){ Lab.viewed[key]=true; Lab.renderProc(); } }
+    if (Lab.wick) Lab.drawSlide();
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
